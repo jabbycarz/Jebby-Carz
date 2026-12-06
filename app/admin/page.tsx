@@ -32,17 +32,14 @@ export default function Admin(){
  async function publish(e:FormEvent<HTMLFormElement>){
    e.preventDefault();if(busy)return;setBusy(true);setMessage('Validating and uploading media...')
    const form=e.currentTarget,data=new FormData(form)
-   const uploaded:string[]=[]
    try{
      await Promise.all([validateMedia(data.get('before') as File),validateMedia(data.get('after') as File)])
      const before=await upload(data.get('before') as File,'before')
-     uploaded.push(before)
      const after=await upload(data.get('after') as File,'after')
-     uploaded.push(after)
      const {error}=await supabase.from('jobs').insert({title:data.get('title'),vehicle:data.get('vehicle'),service:data.get('service'),description:data.get('description'),before_path:before,after_path:after})
      if(error)throw error
      form.reset();setFormVersion(v=>v+1);setMessage('Job published successfully.');load()
-   }catch(error){if(uploaded.length)await supabase.storage.from('job-photos').remove(uploaded).catch(()=>{});const detail=error instanceof Error?error.message:'Unknown error';setMessage(detail.toLowerCase().includes('fetch')?'Cannot reach photo storage. Check your connection and try again later. Your form has not been cleared.':`Upload failed: ${detail}`)}finally{setBusy(false)}
+   }catch(error){const detail=error instanceof Error?error.message:'Unknown error';setMessage(detail.toLowerCase().includes('fetch')?'Cannot reach photo storage. Check your connection and try again later. Your form has not been cleared.':`Upload failed: ${detail}`)}finally{setBusy(false)}
  }
  async function remove(j:Job){
    if(!confirm('Delete this job and its media?'))return
